@@ -37,17 +37,38 @@ git-ignored. Every field is optional:
 
 On its first run, `pnpm build` creates the key in `private/vip.key` and writes the private details to
 `site/vip/<key>.json` and `.vcf`. It also saves the unlock link to `private/vip-url.txt`.
-`pnpm vip:rotate` swaps in a new key, after which you need to re-sign and re-add the pass.
+`pnpm vip:rotate` swaps in a new key and pushes it to Vercel. Then deploy, re-sign and re-add the pass.
 
 - **Back up `private/`.** It holds the only copy of the key. If you build without it, VIP mode is switched off.
-- **Deploy with the CLI (`pnpm run deploy`), not Vercel's Git integration.** Those builds can't see `private/`.
+- **Vercel gets its own copy.** Production builds read the key and details from the `VIP_KEY` and `VIP_CONTACT`
+  environment variables (see [Deploying](#deploying)). Run `pnpm vip:push` after you edit `private/contact.json`.
+
+## Deploying
+
+Every merge to `main` deploys to production through Vercel's Git integration. Other branches get preview
+deployments, with VIP mode off. Vercel builds from the repo root (`vercel.json`) and serves `site/`.
+
+The `private/` folder is never uploaded. The build recreates it from two sensitive, production-only environment variables:
+`VIP_KEY` (the contents of `private/vip.key`) and `VIP_CONTACT` (the contents of `private/contact.json`). A
+production build without them fails, rather than going live with VIP mode off.
+
+After you edit `private/contact.json` (`pnpm vip:rotate` runs the push for you):
+
+```sh
+pnpm vip:push        # copies private/ into Vercel's production environment variables
+pnpm run deploy      # or merge to main: env changes only take effect on the next build
+```
+
+Both commands need the repo root linked to the Vercel project once: `vercel link --project alexlewin-card`.
+`.vercelignore` keeps `private/`, `wallet/certs/` and `out/` out of CLI uploads (the CLI ignores `.gitignore`).
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
 | `pnpm build` | Writes the public vCard (`site/alex-lewin.vcf`) and the VIP files |
-| `pnpm run deploy` | Builds, then runs `vercel deploy site --prod` |
+| `pnpm run deploy` | Deploys the working tree to production now, without waiting for a merge |
+| `pnpm vip:push` | Copies `private/vip.key` and `private/contact.json` into Vercel's production env vars |
 | `pnpm pass:art` | Renders the pass artwork into `wallet/pass/` and a mock-up into `out/pass-preview.png` |
 | `pnpm pass:sign <cert.p12>` | Signs `out/alex-lewin.pkpass` (set `P12_PASSWORD`) |
 | `pnpm qr <url>` | Writes a QR code for any URL to `out/card-qr.png` and `.svg` |

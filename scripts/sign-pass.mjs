@@ -102,7 +102,9 @@ async function signAndZip(stageDir, keys) {
 async function scanUrlForPass() {
   const key = await loadVipKey(PATHS.private);
   if (!existsSync(join(PATHS.site, vipFiles(key).details))) {
-    throw new Error('The VIP files for this key are not built. Run "pnpm build" (then deploy) before signing.');
+    throw new Error(
+      'The VIP files for this key are not built. Run "pnpm build" (then "pnpm vip:push" and deploy) before signing.',
+    );
   }
   return vipUrl(PASS.CARD_URL, key);
 }
