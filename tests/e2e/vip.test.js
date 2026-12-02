@@ -68,8 +68,25 @@ after(async () => {
   if (dir) await rm(dir, { recursive: true, force: true });
 });
 
+// Stand-ins for Vercel's trackers: each runs its queued beforeSend hooks on the URL the real one reports.
+// Speed Insights takes it from the navigation timing entry, which keeps #vip=… after the address bar is cleaned.
+const fakeTracker = (name, queue, url) => `{
+  const hooks = (window.${queue} ?? []).filter(([call]) => call === 'beforeSend').map(([, hook]) => hook);
+  window.reported = { ...window.reported, ${name}: hooks.reduce((event, hook) => hook(event), { url: ${url} }).url };
+}`;
+const FAKE_TRACKERS = Object.freeze({
+  '/_vercel/insights/script.js': fakeTracker('analytics', 'vaq', 'location.href'),
+  '/_vercel/speed-insights/script.js': fakeTracker(
+    'speedInsights', 'siq', "performance.getEntriesByType('navigation')[0].name",
+  ),
+});
+const reported = (page) => page.evaluate(() => window.reported);
+
 async function openCard(path) {
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+  await Promise.all(Object.entries(FAKE_TRACKERS).map(([src, body]) =>
+    context.route(`**${src}`, (route) => route.fulfill({ contentType: 'text/javascript', body })),
+  ));
   const page = await context.newPage();
   const requests = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
@@ -88,6 +105,8 @@ test('a public visitor gets X, work email and website, and never touches the VIP
   assert.equal(await page.isVisible('#vip'), false);
   assert.equal(await page.getAttribute('#save', 'href'), 'alex-lewin.vcf');
   assert.ok(!requests.some((path) => path.startsWith('/vip/')), 'no VIP requests');
+  Object.keys(FAKE_TRACKERS).forEach((src) => assert.ok(requests.includes(src), `loads ${src}`));
+  assert.deepEqual(await reported(page), { analytics: `${origin}/`, speedInsights: `${origin}/` });
   await context.close();
 });
 
@@ -100,6 +119,9 @@ test('the Wallet pass link unlocks Signal and personal email, then hides the key
   assert.equal(await hrefOf(page, 'signal'), DETAILS.signalUrl);
   assert.match(await hrefOf(page, 'personal'), /^mailto:vip@example\.com\?subject=/);
   assert.equal(await page.evaluate(() => window.location.href), `${origin}/`, 'key stripped from the address bar');
+  assert.deepEqual(
+    await reported(page), { analytics: `${origin}/`, speedInsights: `${origin}/` }, 'key never reaches analytics',
+  );
 
   const saveHref = await page.getAttribute('#save', 'href');
   assert.equal(saveHref, `vip/${key}.vcf`);
