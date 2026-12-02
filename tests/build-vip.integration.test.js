@@ -20,9 +20,14 @@ const DETAILS = Object.freeze({
 let dir;
 const paths = () => ({ private: join(dir, 'private'), site: join(dir, 'site'), vip: join(dir, 'site', 'vip') });
 
+// Never let the developer's own shell or a CI runner leak VIP secrets or a Vercel environment into the tests.
+const CLEAN_ENV = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !['VIP_KEY', 'VIP_CONTACT', 'VERCEL_ENV'].includes(name)),
+);
+
 function build(args = [], env = {}) {
   return run(process.execPath, [SCRIPT, ...args], {
-    env: { ...process.env, PRIVATE_DIR: paths().private, SITE_DIR: paths().site, ...env },
+    env: { ...CLEAN_ENV, PRIVATE_DIR: paths().private, SITE_DIR: paths().site, ...env },
   });
 }
 
@@ -108,4 +113,76 @@ test('invalid private details fail the build with a pointer to the bad field', a
     assert.match(error.stderr, /contact\.json is not valid JSON/);
     return true;
   });
+});
+
+// On Vercel there is no private/ folder: the VIP key and details come from environment variables.
+const ENV_KEY = 'AbCdEfGhIjKlMnOpQrSt_-';
+const vercelEnv = (overrides = {}) => ({
+  VERCEL_ENV: 'production',
+  VIP_KEY: `${ENV_KEY}\n`,
+  VIP_CONTACT: JSON.stringify(DETAILS, null, 2),
+  ...overrides,
+});
+
+const rejectsMentioning = (pattern, env) =>
+  assert.rejects(build([], env), (error) => {
+    assert.match(error.stderr, pattern);
+    return true;
+  });
+
+test('VIP_KEY and VIP_CONTACT stand in for private/ and keep the existing key', async () => {
+  await rm(paths().private, { recursive: true });
+  const { stdout } = await build([], vercelEnv());
+
+  assert.match(stdout, /VIP files written/);
+  assert.deepEqual((await readdir(paths().vip)).sort(), [`${ENV_KEY}.json`, `${ENV_KEY}.vcf`]);
+  assert.deepEqual(JSON.parse(await readFile(join(paths().vip, `${ENV_KEY}.json`), 'utf8')), DETAILS);
+  assert.equal(await readKey(), ENV_KEY);
+  assert.equal((await stat(join(paths().private, 'contact.json'))).mode & 0o777, 0o600);
+});
+
+test('a production build without the VIP secrets fails instead of shipping with VIP mode off', async () => {
+  await rejectsMentioning(/VIP_KEY and VIP_CONTACT/, { VERCEL_ENV: 'production' });
+  assert.deepEqual(await readdir(paths().vip), ['stale.json'], 'existing VIP files left alone');
+});
+
+test('preview builds without the VIP secrets still build, with VIP mode off', async () => {
+  const { stdout } = await build([], { VERCEL_ENV: 'preview' });
+  assert.match(stdout, /VIP mode off/);
+});
+
+test('setting only one of VIP_KEY and VIP_CONTACT fails the build', async () => {
+  await rejectsMentioning(/VIP_CONTACT is missing/, { VIP_KEY: ENV_KEY });
+  await rejectsMentioning(/VIP_KEY is missing/, { VIP_CONTACT: JSON.stringify(DETAILS) });
+  await rejectsMentioning(/VIP_KEY is missing/, vercelEnv({ VIP_KEY: '' }));
+});
+
+test('malformed VIP secrets fail the build and name the variable', async () => {
+  await rejectsMentioning(/VIP_KEY is not a valid VIP key/, vercelEnv({ VIP_KEY: 'too-short' }));
+  await rejectsMentioning(/VIP_CONTACT is not valid JSON/, vercelEnv({ VIP_CONTACT: '{ nope' }));
+  const badEmail = vercelEnv({ VIP_CONTACT: JSON.stringify({ personalEmail: 'leaky-typo' }) });
+  await assert.rejects(build([], badEmail), (error) => {
+    assert.match(error.stderr, /personalEmail/);
+    assert.doesNotMatch(error.stderr, /leaky-typo/, 'build logs never show the private values');
+    return true;
+  });
+  assert.deepEqual(await readdir(paths().vip), ['stale.json'], 'a bad secret never wipes the live VIP files');
+});
+
+test('a production build never mints a new key that no Wallet pass carries', async () => {
+  await writeContact(DETAILS);
+  await rejectsMentioning(/No VIP key/, { VERCEL_ENV: 'production' });
+  await assert.rejects(stat(join(paths().private, 'vip.key')));
+  assert.deepEqual(await readdir(paths().vip), ['stale.json']);
+});
+
+test('VIP secrets that disagree with private/ fail without overwriting it', async () => {
+  await writeContact(DETAILS);
+  await writeFile(join(paths().private, 'vip.key'), `${ENV_KEY}\n`);
+  await build([], vercelEnv()); // matching values are fine
+
+  await rejectsMentioning(/VIP_KEY does not match/, vercelEnv({ VIP_KEY: 'ZZZZZZZZZZZZZZZZZZZZZZ' }));
+  await rejectsMentioning(/VIP_CONTACT does not match/, vercelEnv({ VIP_CONTACT: JSON.stringify({ phone: '+1 404 555 9999' }) }));
+  assert.equal(await readKey(), ENV_KEY);
+  assert.deepEqual(JSON.parse(await readFile(join(paths().private, 'contact.json'), 'utf8')), DETAILS);
 });

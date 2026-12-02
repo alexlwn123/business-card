@@ -11,6 +11,7 @@ import { CONTACT } from '../site/js/config.js';
 import { buildVCard } from '../site/js/vcard.js';
 import { parseVipDetails, vipFiles, vipUrl } from '../site/js/vip.js';
 import { CARD_URL } from '../wallet/config.js';
+import { restoreVipFromEnv } from './vip-env.mjs';
 import { loadVipKey, vipKeyFile, writePrivate } from './vip-key.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -32,6 +33,7 @@ async function readDetails(file) {
 async function main() {
   const contactFile = join(PATHS.private, 'contact.json');
   const vipDir = join(PATHS.site, 'vip');
+  await restoreVipFromEnv(PATHS.private); // on Vercel, private/ comes from env vars
 
   if (!existsSync(contactFile)) {
     if (existsSync(vipKeyFile(PATHS.private))) {
@@ -45,7 +47,9 @@ async function main() {
   // Validate everything before touching site/vip, so a bad edit never takes VIP mode down.
   const details = await readDetails(contactFile);
   const vcard = buildVCard({ ...CONTACT, ...details });
-  const key = await loadVipKey(PATHS.private, { create: true, rotate: process.argv.includes('--rotate') });
+  // A key made up during a production build would match no Wallet pass, so production only reuses one.
+  const create = process.env.VERCEL_ENV !== 'production';
+  const key = await loadVipKey(PATHS.private, { create, rotate: process.argv.includes('--rotate') });
   const files = vipFiles(key);
 
   await rm(vipDir, { recursive: true, force: true }); // retire files from any previous key

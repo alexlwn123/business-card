@@ -7,10 +7,11 @@
     "test": "node --test --experimental-test-coverage 'tests/*.test.js'",
     "build": "node scripts/build-vcf.mjs && node scripts/build-vip.mjs",
     "qr": "node scripts/make-qr.mjs",
-    "deploy": "pnpm build && vercel deploy site --prod --yes",
+    "deploy": "vercel deploy --prod",
     "pass:art": "node scripts/render-pass.mjs",
     "pass:sign": "node scripts/sign-pass.mjs",
-    "vip:rotate": "node scripts/build-vip.mjs --rotate",
+    "vip:rotate": "node scripts/build-vip.mjs --rotate && pnpm vip:push",
+    "vip:push": "vercel env add VIP_KEY production --sensitive --force < private/vip.key && vercel env add VIP_CONTACT production --sensitive --force < private/contact.json",
     "test:e2e": "node --test 'tests/e2e/*.test.js'"
   },
   "devDependencies": {
