@@ -91,12 +91,14 @@ async function renderArt(browser) {
     { name: 'logo', html: logoHtml(input), transparent: true },
     { name: 'icon', html: iconHtml(input) },
   ];
-  for (const { name, html, transparent, check } of assets) {
-    for (const scale of SCALES) {
-      const path = fileURLToPath(new URL(fileName(name, scale), ART_DIR));
-      await snap(browser, html, { scale, path, transparent, check, fonts: ART_FONTS[name] });
-    }
-  }
+  await Promise.all(
+    assets.flatMap(({ name, html, transparent, check }) =>
+      SCALES.map((scale) => {
+        const path = fileURLToPath(new URL(fileName(name, scale), ART_DIR));
+        return snap(browser, html, { scale, path, transparent, check, fonts: ART_FONTS[name] });
+      }),
+    ),
+  );
 }
 
 async function renderPreview(browser) {
