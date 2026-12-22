@@ -57,6 +57,19 @@ export const BOOT_LINES = Object.freeze([
 export const MARQUEE_TEXT =
   '★ ALEX LEWIN ★ HACKITY HACKING ★ ATLANTA, GA ★ YOU SCANNED THE CODE ★ NOW TAP A BUTTON ';
 
+// One line per tap on the card. The last one is the meltdown.
+export const HEAT_LINES = Object.freeze([
+  'YES. AGAIN.',
+  'MORE.',
+  'THIS IS A PROFESSIONAL DOCUMENT',
+  'HR HAS BEEN NOTIFIED',
+  "PLEASE STOP (DON'T STOP)",
+  "IT'S GOING TO BLOW",
+  'OH NO',
+]);
+
+export const AFTERMATH_LINE = 'YOU RUINED IT. THANK YOU.';
+
 export const VISITOR_NUMBER = 1337;
 
 export const VCARD_FILENAME = 'alex-lewin.vcf';

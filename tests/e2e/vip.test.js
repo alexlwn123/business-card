@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { findBrowser } from '../../scripts/browser.mjs';
+import { AFTERMATH_LINE, HEAT_LINES } from '../../site/js/config.js';
 
 const run = promisify(execFile);
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -170,6 +171,59 @@ test('the Wallet pass link unlocks Signal and personal email, then hides the key
   await page.waitForSelector('.link--vip');
   assert.equal(await page.isVisible('#vip'), true, 'VIP survives a reload in the same tab');
   await context.close();
+});
+
+test('seven taps melt the page down to the tasteful card, and one more brings the chaos back', { skip }, async () => {
+  const context = await newContext({ reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  const fonts = [];
+  page.on('request', (request) => request.url().includes('eb-garamond') && fonts.push(request.url()));
+  await page.goto(`${origin}/`);
+  await page.waitForSelector('body.is-live');
+  assert.deepEqual(fonts, [], 'the bone card costs nothing until someone taps');
+
+  const tap = () => page.dispatchEvent('#card', 'click', { clientX: 195, clientY: 250 });
+  const meltDown = async () => {
+    for (let i = 0; i < 7; i += 1) await tap();
+    await page.waitForSelector('#taste', { state: 'visible' });
+  };
+
+  await tap();
+  assert.equal(await page.textContent('#hint'), HEAT_LINES[0]);
+  for (let i = 0; i < 6; i += 1) await tap();
+  await page.waitForSelector('#taste', { state: 'visible' });
+  assert.equal(fonts.length, 1);
+  assert.equal(await page.isVisible('#links'), false, 'everything else goes quiet');
+
+  await page.waitForTimeout(2200);
+  await page.click('#taste');
+  await page.waitForSelector('#links', { state: 'visible' });
+  assert.equal(await page.isVisible('#taste'), false);
+  assert.equal(await page.textContent('#hint'), AFTERMATH_LINE);
+  await meltDown();
+  await context.close();
+});
+
+// iPhones cut layers wider than this into tiles (1280 px, or 1024 when memory is low: GraphicsLayerCA.cpp in
+// WebKit) and leave tiles blank while they slide, so the marquee lost its text and the button its rainbow.
+const WIDEST_SLIDING_LAYER = 1024;
+
+test('nothing that slides is wide enough for an iPhone to leave it blank', { skip }, async () => {
+  for (const width of [390, 440, 1024]) {
+    const context = await newContext({ reducedMotion: 'reduce', viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(`${origin}/#vip=${key}`);
+    await page.waitForSelector('.link--vip');
+    const layers = await page.evaluate(() => [
+      ...[...document.querySelectorAll('.marquee__track > *')].map((node) => [node.textContent, node.offsetWidth]),
+      ...['.save .slide', '.vip .slide'].map((selector) => [
+        selector, parseFloat(getComputedStyle(document.querySelector(selector), '::before').width),
+      ]),
+    ]);
+    assert.ok(layers.length > 4);
+    layers.forEach(([name, size]) => assert.ok(size > 0 && size <= WIDEST_SLIDING_LAYER, `${name}: ${size}px at ${width}`));
+    await context.close();
+  }
 });
 
 test('a stale or wrong key falls back to the public card', { skip }, async () => {

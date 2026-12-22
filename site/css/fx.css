@@ -143,7 +143,7 @@
 
 @keyframes marquee {
   to {
-    transform: translateX(-50%);
+    transform: translateX(-25%);
   }
 }
 
@@ -156,6 +156,12 @@
 @keyframes float {
   0%, 100% { transform: translateY(0) rotate(-2deg); }
   50% { transform: translateY(-2.6cqw) rotate(2deg); }
+}
+
+@keyframes tremble {
+  0%, 100% { transform: none; }
+  25% { transform: translate(calc(var(--heat) * 1.1%), calc(var(--heat) * -0.7%)) rotate(calc(var(--heat) * 0.7deg)); }
+  75% { transform: translate(calc(var(--heat) * -1%), calc(var(--heat) * 0.8%)) rotate(calc(var(--heat) * -0.7deg)); }
 }
 
 @keyframes sheen {

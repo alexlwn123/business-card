@@ -19,7 +19,9 @@ import { createTilt } from './tilt.js';
 import { createAirhorn } from './airhorn.js';
 import { dismissBoot, runBoot } from './boot.js';
 import { startTyper } from './typer.js';
-import { center, fillMarquees, flash, readPalette, renderLinks, rollCounter, shake, spin } from './ui.js';
+import { createMeltdown } from './meltdown.js';
+import { scanMarquee } from './scan-time.js';
+import { center, fillMarquee, flash, readPalette, renderLinks, rollCounter, shake, spin } from './ui.js';
 
 const PALETTE_VARS = Object.freeze(['--pink', '--cyan', '--yellow', '--acid', '--orange', '--white']);
 const CARD_EMOJIS = Object.freeze(['⚡', '💾', '🔥', '✨', '💥', '🦄']);
@@ -64,9 +66,25 @@ function setupLinks(fx) {
   );
 }
 
-function setupCard({ tilt, confetti }) {
-  $('card').addEventListener('click', (event) => {
+/** The celebration: once when the card arrives, and on both ends of a meltdown. */
+function bang({ confetti }, emojis) {
+  if (reduceMotion) return;
+  flash($('flash'));
+  shake($('page'));
+  confetti.cannon('left', { emojis });
+  confetti.cannon('right', { emojis });
+}
+
+function setupCard(fx) {
+  const { tilt, confetti, stars } = fx;
+  const heatUp = createMeltdown(
+    { wrap: $('card-wrap'), rave: $('rave'), hint: $('hint'), page: $('page'), overlay: $('taste') },
+    { stars, bang: () => bang(fx, CARD_EMOJIS), speed: SPEED, calm: reduceMotion },
+  );
+  // Not on #card itself: mid-spin it is edge-on, and fast taps would miss it.
+  $('card-tap').addEventListener('click', (event) => {
     tilt.enableMotion();
+    heatUp();
     if (!reduceMotion) spin($('card-spin'));
     confetti.burst(event.clientX, event.clientY, { count: 120, power: 16, emojis: CARD_EMOJIS });
   });
@@ -140,16 +158,12 @@ async function boot({ stars }, vipKnown) {
   return unlocked;
 }
 
-function celebrate({ stars, confetti }, emojis) {
+function celebrate(fx, emojis) {
   document.body.classList.add('is-live');
   startTyper($('typer'), TAGLINES);
   rollCounter($('counter'), VISITOR_NUMBER);
-  stars.setSpeed(SPEED.cruise);
-  if (reduceMotion) return;
-  flash($('flash'));
-  shake($('page'));
-  confetti.cannon('left', { emojis });
-  confetti.cannon('right', { emojis });
+  fx.stars.setSpeed(SPEED.cruise);
+  bang(fx, emojis);
 }
 
 async function main() {
@@ -169,7 +183,8 @@ async function main() {
   };
 
   setupLinks(fx);
-  fillMarquees(document.querySelectorAll('[data-marquee]'), MARQUEE_TEXT);
+  fillMarquee($('marquee-top'), MARQUEE_TEXT);
+  fillMarquee($('marquee-bottom'), scanMarquee(new Date()));
   setupCard(fx);
   setupAirhorn(fx);
   setupSparkles(fx);
