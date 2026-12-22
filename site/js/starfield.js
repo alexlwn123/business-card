@@ -2,6 +2,8 @@
  * Hyperspace starfield background. Speed can be cranked for "warp" moments.
  */
 
+import { createTicker } from './ticker.js';
+
 const DPR_CAP = 2;
 const TRAIL_FADE = 'rgba(7, 0, 15, 0.32)';
 const EASE = 0.06;
@@ -53,6 +55,7 @@ export function createStarfield(canvas, { colors, count = 240, animate = true })
   let stars = Array.from({ length: count }, () => spawnStar(size, colors));
   let speed = 2;
   let targetSpeed = 2;
+  const ticker = createTicker();
 
   const paint = () => {
     ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
@@ -62,10 +65,15 @@ export function createStarfield(canvas, { colors, count = 240, animate = true })
     stars.forEach((star) => drawStar(ctx, star, Math.max(speed, 1), size));
   };
 
-  const frame = () => {
+  const step = () => {
     speed += (targetSpeed - speed) * EASE;
     stars = stars.map((star) => advance(star, speed, size, colors));
-    paint();
+  };
+
+  const frame = (now) => {
+    const steps = ticker.steps(now);
+    for (let i = 0; i < steps; i += 1) step();
+    if (steps > 0) paint();
     requestAnimationFrame(frame);
   };
 

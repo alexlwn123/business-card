@@ -6,6 +6,8 @@
  * calling fillText on colour emoji every frame is what made rapid taps lag.
  */
 
+import { createTicker } from './ticker.js';
+
 const DPR_CAP = 2;
 const GRAVITY = 0.32;
 const DRAG = 0.985;
@@ -105,6 +107,7 @@ export function createConfetti(canvas, { colors }) {
   let running = false;
   let view = { w: 0, h: 0, dpr: 1 };
   const sprites = createSpriteCache((emoji) => renderEmojiSprite(emoji, view.dpr));
+  const ticker = createTicker();
 
   const fit = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP);
@@ -113,12 +116,21 @@ export function createConfetti(canvas, { colors }) {
     canvas.height = Math.round(view.h * dpr);
   };
 
-  const frame = () => {
+  const advance = () => {
     particles = particles.map(step).filter((p) => p.age < p.ttl && p.y < view.h + 60);
+  };
+
+  const paint = () => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const drawing = { dpr: view.dpr, sprites };
     particles.forEach((p) => drawParticle(ctx, p, drawing));
+  };
+
+  const frame = (now) => {
+    const steps = ticker.steps(now);
+    for (let i = 0; i < steps; i += 1) advance();
+    if (steps > 0) paint();
     running = particles.length > 0;
     if (running) requestAnimationFrame(frame);
   };
@@ -139,6 +151,7 @@ export function createConfetti(canvas, { colors }) {
     particles = [...particles, ...fresh].slice(-MAX_PARTICLES);
     if (!running) {
       running = true;
+      ticker.reset();
       requestAnimationFrame(frame);
     }
   };

@@ -1,4 +1,11 @@
-@property --spin {
+/* Not inherited, so tilting the card does not recalculate styles for everything inside it. */
+@property --rx {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --ry {
   syntax: '<angle>';
   inherits: false;
   initial-value: 0deg;
@@ -17,8 +24,6 @@
 .card {
   --rx: 0deg;
   --ry: 0deg;
-  --mx: 0.5;
-  --my: 0.5;
   --radius: 5cqw;
   position: relative;
   aspect-ratio: 1.46;
@@ -36,16 +41,22 @@
 .card__border {
   position: absolute;
   inset: -1.4cqw;
+  isolation: isolate;
+  overflow: hidden;
   border-radius: calc(var(--radius) + 1.4cqw);
-  background: conic-gradient(
-    from var(--spin),
-    var(--pink),
-    var(--yellow),
-    var(--acid),
-    var(--cyan),
-    var(--pink)
-  );
-  animation: border-spin 1.8s linear infinite;
+}
+
+/* a colour wheel turning behind the clipped shape; 126cqw covers the card's diagonal */
+.card__glow::before,
+.card__border::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 63cqw);
+  left: calc(50% - 63cqw);
+  width: 126cqw;
+  height: 126cqw;
+  background: conic-gradient(var(--pink), var(--yellow), var(--acid), var(--cyan), var(--pink));
+  animation: turn 1.8s linear infinite;
 }
 
 .card__glow {
@@ -86,9 +97,36 @@
   pointer-events: none;
 }
 
-.card__foil {
+/* The foil and glare slide with the card's tilt: tilt.js sets --mx, --my (0 to 1) and --reach on both. */
+.card__foil,
+.card__glare {
+  --mx: 0.5;
+  --my: 0.5;
+  --reach: 0.6060;
   position: absolute;
   inset: 0;
+  overflow: hidden;
+}
+
+.card__foil {
+  mix-blend-mode: color-dodge;
+  opacity: 0.5;
+}
+
+.card__foil::before,
+.card__glare::before {
+  content: '';
+  position: absolute;
+  will-change: transform;
+}
+
+/* 2.6 times the card, so there are 1.6 card lengths of travel each way */
+.card__foil::before {
+  top: 0;
+  left: 0;
+  width: 260%;
+  height: 260%;
+  transform: translate(calc(var(--mx) * -160% / 2.6), calc(var(--my) * -160% / 2.6));
   background: linear-gradient(
     115deg,
     transparent 18%,
@@ -99,21 +137,20 @@
     var(--pink) 62%,
     transparent 74%
   );
-  background-size: 260% 260%;
-  background-position: calc(var(--mx) * 100%) calc(var(--my) * 100%);
-  mix-blend-mode: color-dodge;
-  opacity: 0.5;
 }
 
 .card__glare {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle at calc(var(--mx) * 100%) calc(var(--my) * 100%),
-    rgb(255 255 255 / 0.55),
-    transparent 42%
-  );
   mix-blend-mode: overlay;
+}
+
+/* a spot of light that fades out 42% of the way to the card's farthest corner */
+.card__glare::before {
+  top: -42cqw;
+  left: -42cqw;
+  width: 84cqw;
+  height: 84cqw;
+  transform: translate(calc(var(--mx) * 100cqw), calc(var(--my) * 100cqw / 1.46)) scale(var(--reach));
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.55), transparent);
 }
 
 .card__content {

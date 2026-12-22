@@ -16,6 +16,7 @@ const run = promisify(execFile);
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TYPES = Object.freeze({
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.vcf': 'text/vcard',
+  '.woff2': 'font/woff2',
 });
 const DETAILS = Object.freeze({
   signalUrl: 'https://signal.me/#eu/e2e', phone: '+1 (404) 555-0123', personalEmail: 'vip@example.com',
@@ -82,31 +83,67 @@ const FAKE_TRACKERS = Object.freeze({
 });
 const reported = (page) => page.evaluate(() => window.reported);
 
-async function openCard(path) {
-  const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+async function newContext(options) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...options });
   await Promise.all(Object.entries(FAKE_TRACKERS).map(([src, body]) =>
     context.route(`**${src}`, (route) => route.fulfill({ contentType: 'text/javascript', body })),
   ));
+  return context;
+}
+
+async function openCard(path) {
+  const context = await newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   const requests = [];
-  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  const hosts = new Set();
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    requests.push(url.pathname);
+    if (url.protocol !== 'data:') hosts.add(url.origin);
+  });
   await page.goto(`${origin}${path}`);
   await page.waitForSelector('body.is-live');
   await page.waitForLoadState('networkidle');
-  return { page, context, requests };
+  return { page, context, requests, hosts };
 }
 
 const linkIds = (page) => page.$$eval('#links .link', (links) => links.map((link) => link.dataset.id));
 const hrefOf = (page, id) => page.getAttribute(`#links .link[data-id="${id}"]`, 'href');
 
 test('a public visitor gets X, work email and website, and never touches the VIP files', { skip }, async () => {
-  const { page, context, requests } = await openCard('/');
+  const { page, context, requests, hosts } = await openCard('/');
   assert.deepEqual(await linkIds(page), ['x', 'email', 'site']);
   assert.equal(await page.isVisible('#vip'), false);
   assert.equal(await page.getAttribute('#save', 'href'), 'alex-lewin.vcf');
   assert.ok(!requests.some((path) => path.startsWith('/vip/')), 'no VIP requests');
   Object.keys(FAKE_TRACKERS).forEach((src) => assert.ok(requests.includes(src), `loads ${src}`));
   assert.deepEqual(await reported(page), { analytics: `${origin}/`, speedInsights: `${origin}/` });
+  assert.deepEqual([...hosts], [origin], 'nothing is loaded from anyone else');
+  assert.ok(await page.evaluate(() => ['Bungee', 'VT323'].every((family) => document.fonts.check(`16px "${family}"`))));
+  assert.equal(new Set(requests).size, requests.length, 'nothing downloads twice');
+  await context.close();
+});
+
+test('the boot screen starts during the VIP lookup and still brags when it succeeds', { skip }, async () => {
+  const context = await newContext({ reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  let release;
+  const answered = new Promise((resolve) => { release = resolve; });
+  await page.route('**/vip/*.json', async (route) => {
+    await answered;
+    await route.continue();
+  });
+
+  await page.goto(`${origin}/#vip=${key}`);
+  const lines = () => page.$$eval('.boot__line', (rows) => rows.map((row) => row.textContent));
+  await page.waitForFunction(() => document.querySelectorAll('.boot__line').length > 1);
+  assert.ok(!(await lines()).some((line) => /VIP/.test(line)), 'the opening gives nothing away');
+  release();
+
+  await page.waitForFunction(() => document.querySelector('.boot__line--final'));
+  assert.ok((await lines()).some((line) => /VIP clearance/.test(line)));
+  await page.waitForSelector('body.is-live');
+  assert.deepEqual(await linkIds(page), ['signal', 'personal', 'x', 'email', 'site']);
   await context.close();
 });
 
