@@ -9,18 +9,45 @@ const ORBIT_SPEED = 0.0011;
 const GYRO_RANGE_DEG = 28;
 const HOLDING_ANGLE_DEG = 45;
 
+export const CARD_ASPECT = 1.46; // the card's aspect-ratio in card.css
+
 const clamp = (n) => Math.max(-1, Math.min(1, n));
 
-export function createTilt(target, { animate = true } = {}) {
+/**
+ * CSS values for a pose: nx and ny run from -1 to 1 across the screen.
+ * reach is how far the glare spreads: from its centre (mx, my) to the card's
+ * farthest corner, in card widths.
+ */
+export function poseFor({ nx, ny }) {
+  const mx = (nx + 1) / 2;
+  const my = (ny + 1) / 2;
+  const reach = Math.hypot(Math.max(mx, 1 - mx), Math.max(my, 1 - my) / CARD_ASPECT);
+  return {
+    rx: `${(-ny * MAX_DEG).toFixed(2)}deg`,
+    ry: `${(nx * MAX_DEG).toFixed(2)}deg`,
+    mx: mx.toFixed(3),
+    my: my.toFixed(3),
+    reach: reach.toFixed(4),
+  };
+}
+
+/** `lights` are the layers inside the card that slide as it tilts (foil and glare). */
+export function createTilt(target, { animate = true, lights = [] } = {}) {
   let queued = null;
   let lastInput = 0;
   let motionEnabled = false;
 
-  const apply = ({ nx, ny }) => {
-    target.style.setProperty('--rx', `${(-ny * MAX_DEG).toFixed(2)}deg`);
-    target.style.setProperty('--ry', `${(nx * MAX_DEG).toFixed(2)}deg`);
-    target.style.setProperty('--mx', ((nx + 1) / 2).toFixed(3));
-    target.style.setProperty('--my', ((ny + 1) / 2).toFixed(3));
+  // The light position is set on the lights, not the card: everything in the card would inherit it
+  // and have its styles recalculated on every frame.
+  const apply = (next) => {
+    const { rx, ry, mx, my, reach } = poseFor(next);
+    target.style.setProperty('--rx', rx);
+    target.style.setProperty('--ry', ry);
+    lights.forEach(({ style }) => {
+      style.setProperty('--mx', mx);
+      style.setProperty('--my', my);
+      style.setProperty('--reach', reach);
+    });
   };
 
   const schedule = (next) => {

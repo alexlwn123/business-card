@@ -1,5 +1,5 @@
 /**
- * Fake BIOS boot screen. Resolves when done, or early when tapped.
+ * Fake BIOS boot screen. runBoot resolves when it is done, or early when tapped.
  */
 
 const LINE_MS = 280;
@@ -12,23 +12,41 @@ function appendLine(log, text, isFinal) {
   log.append(row);
 }
 
-export function runBoot(overlay, log, lines) {
+/** Prints the opening lines, then the closing ones. `closing` is a promise, so it can depend on something still loading. */
+export function runBoot(overlay, log, { opening, closing }) {
   return new Promise((resolve) => {
     let timers = [];
+    let finished = false;
+
     const finish = () => {
+      finished = true;
       timers.forEach(clearTimeout);
       timers = [];
       overlay.removeEventListener('pointerdown', finish);
       resolve();
     };
 
+    const print = (lines, { hasFinal = false, holdMs = 0, next }) => {
+      timers = [
+        ...lines.map((line, i) =>
+          setTimeout(() => appendLine(log, line, hasFinal && i === lines.length - 1), (i + 1) * LINE_MS),
+        ),
+        setTimeout(next, lines.length * LINE_MS + holdMs),
+      ];
+    };
+
+    const printClosing = async () => {
+      try {
+        const lines = await closing;
+        if (!finished) print(lines, { hasFinal: true, holdMs: HOLD_MS, next: finish });
+      } catch (error) {
+        reportError(error);
+        finish();
+      }
+    };
+
     overlay.addEventListener('pointerdown', finish);
-    timers = [
-      ...lines.map((line, i) =>
-        setTimeout(() => appendLine(log, line, i === lines.length - 1), (i + 1) * LINE_MS),
-      ),
-      setTimeout(finish, lines.length * LINE_MS + HOLD_MS),
-    ];
+    print(opening, { next: printClosing });
   });
 }
 

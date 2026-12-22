@@ -1,3 +1,22 @@
+/* Latin subsets of the Google Fonts files, SIL Open Font License 1.1 (notices are inside the files). */
+@font-face {
+  font-family: 'Bungee';
+  src: url('../fonts/bungee-v17-latin.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'VT323';
+  src: url('../fonts/vt323-v18-latin.woff2') format('woff2');
+  font-display: swap;
+}
+
+/*
+ * Motion rule: looping animations only move finished layers (transform, opacity, clip-path).
+ * One that repaints, such as background-position, redraws the page every frame.
+ * tests/motion.test.js enforces this.
+ */
+
 :root {
   --void: #07000f;
   --pink: #ff2bd6;
@@ -9,7 +28,6 @@
   --crt-green: #39ff14;
 
   --font-display: 'Bungee', 'Arial Black', Impact, sans-serif;
-  --font-shade: 'Bungee Shade', 'Bungee', Impact, sans-serif;
   --font-term: 'VT323', ui-monospace, Menlo, monospace;
 
   --page-w: min(90vw, 440px);
@@ -52,7 +70,6 @@ body {
 }
 
 .layer--rave::before,
-.layer--grid::before,
 .layer--grain::before {
   content: '';
   position: absolute;
@@ -83,25 +100,34 @@ body {
   );
   opacity: 0.2;
   filter: blur(70px);
-  animation: rave-spin 8s linear infinite;
+  animation: turn 8s linear infinite;
 }
 
 .layer--grid {
   z-index: 2;
 }
 
-.layer--grid::before {
+/* the floor: tilted and faded once, while its lines slide underneath */
+.grid {
+  position: absolute;
   inset: auto -60% 0 -60%;
+  overflow: hidden;
   height: 46vh;
-  background-image:
-    linear-gradient(var(--pink) 2px, transparent 2px),
-    linear-gradient(90deg, var(--pink) 2px, transparent 2px);
-  background-size: 52px 52px;
   transform: perspective(240px) rotateX(64deg);
   transform-origin: bottom;
   opacity: 0.4;
   -webkit-mask-image: linear-gradient(to top, #000 15%, transparent 95%);
   mask-image: linear-gradient(to top, #000 15%, transparent 95%);
+}
+
+.grid::before {
+  content: '';
+  position: absolute;
+  inset: -52px 0 0;
+  background-image:
+    linear-gradient(var(--pink) 2px, transparent 2px),
+    linear-gradient(90deg, var(--pink) 2px, transparent 2px);
+  background-size: 52px 52px;
   animation: grid-run 0.55s linear infinite;
 }
 
@@ -182,6 +208,33 @@ body {
   animation-duration: 11s;
 }
 
+/* ---------- sliding backgrounds ---------- */
+
+/*
+ * A pattern that slides behind its parent's content. The clipping is done here, on an inner
+ * element: with overflow: hidden on .vip itself, Safari's engine drops the glow of the link
+ * below it for about one frame in four.
+ */
+.vip,
+.save,
+.construction {
+  position: relative;
+  isolation: isolate;
+}
+
+.slide {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+}
+
+.slide::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+
 /* ---------- footer ---------- */
 
 .footer {
@@ -216,6 +269,11 @@ body {
   width: 100%;
   padding: 0.55rem;
   border: 3px solid var(--void);
+}
+
+.construction .slide::before {
+  right: 0;
+  left: -45.25px;
   background: repeating-linear-gradient(-45deg, var(--yellow) 0 16px, var(--void) 16px 32px);
   background-size: 45.25px 45.25px;
   animation: stripes 0.8s linear infinite;

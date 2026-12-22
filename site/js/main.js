@@ -25,7 +25,7 @@ const PALETTE_VARS = Object.freeze(['--pink', '--cyan', '--yellow', '--acid', '-
 const CARD_EMOJIS = Object.freeze(['⚡', '💾', '🔥', '✨', '💥', '🦄']);
 const SPEED = Object.freeze({ warp: 38, cruise: 2.4, party: 26 });
 const SPARKLE_EVERY_MS = 45;
-const VIP_WAIT_MS = 800; // how long the boot screen waits to know whether to brag
+const VIP_WAIT_MS = 800; // how long to wait for the VIP lookup; it runs while the boot screen's opening lines play
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -119,18 +119,25 @@ function revealVip(fx, { details, vcardHref }) {
 const settleWithin = (promise, ms) =>
   Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
 
-const bootLines = (isVip) =>
-  isVip ? [...BOOT_LINES.slice(0, -1), ...VIP_BOOT_LINES, ...BOOT_LINES.slice(-1)] : BOOT_LINES;
+/** Everyone gets the same opening, so the boot screen starts before we know who is a VIP. */
+const bootLines = (vipKnown) => ({
+  opening: BOOT_LINES.slice(0, -1),
+  closing: vipKnown.then((unlocked) => [...(unlocked ? VIP_BOOT_LINES : []), ...BOOT_LINES.slice(-1)]),
+});
 
-async function boot({ stars }, lines) {
+/** Resolves to the unlocked VIP details, or null, once the card is on show. */
+async function boot({ stars }, vipKnown) {
   const overlay = $('boot');
   if (reduceMotion) {
+    const unlocked = await vipKnown;
     dismissBoot(overlay, { instant: true });
-    return;
+    return unlocked;
   }
   stars.setSpeed(SPEED.warp);
-  await runBoot(overlay, $('bootlog'), lines);
+  await runBoot(overlay, $('bootlog'), bootLines(vipKnown));
+  const unlocked = await vipKnown; // already settled, unless the boot screen was skipped right away
   dismissBoot(overlay);
+  return unlocked;
 }
 
 function celebrate({ stars, confetti }, emojis) {
@@ -154,7 +161,10 @@ async function main() {
       NOOP_STARS,
     ),
     confetti: attempt(() => createConfetti($('confetti'), { colors: palette }), NOOP_CONFETTI),
-    tilt: attempt(() => createTilt($('card'), { animate: !reduceMotion }), NOOP_TILT),
+    tilt: attempt(
+      () => createTilt($('card'), { animate: !reduceMotion, lights: document.querySelectorAll('[data-light]') }),
+      NOOP_TILT,
+    ),
     horn: createAirhorn(),
   };
 
@@ -165,9 +175,8 @@ async function main() {
   setupSparkles(fx);
   vip.ready.then((unlocked) => unlocked && revealVip(fx, unlocked)).catch(reportError);
 
-  const unlockedInTime = await settleWithin(vip.ready, VIP_WAIT_MS);
-  await boot(fx, bootLines(Boolean(unlockedInTime)));
-  celebrate(fx, unlockedInTime ? VIP_EMOJIS : CARD_EMOJIS);
+  const unlocked = await boot(fx, settleWithin(vip.ready, VIP_WAIT_MS));
+  celebrate(fx, unlocked ? VIP_EMOJIS : CARD_EMOJIS);
 }
 
 main().catch((error) => {

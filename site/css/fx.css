@@ -122,7 +122,7 @@
 
 /* ---------- keyframes ---------- */
 
-@keyframes rave-spin {
+@keyframes turn {
   to {
     transform: rotate(1turn);
   }
@@ -130,7 +130,7 @@
 
 @keyframes grid-run {
   to {
-    background-position: 0 52px;
+    transform: translateY(52px);
   }
 }
 
@@ -149,13 +149,7 @@
 
 @keyframes stripes {
   to {
-    background-position: 45.25px 0;
-  }
-}
-
-@keyframes border-spin {
-  to {
-    --spin: 1turn;
+    transform: translateX(45.25px);
   }
 }
 
@@ -225,7 +219,7 @@
 
 @keyframes rainbow-slide {
   to {
-    background-position: 300% 0;
+    transform: translateX(-50%);
   }
 }
 
