@@ -11,10 +11,20 @@
   font-display: swap;
 }
 
+/* Only the meltdown uses this one, so meltdown.js fetches it on the first tap. */
+@font-face {
+  font-family: 'EB Garamond';
+  src: url('../fonts/eb-garamond-v33-latin.woff2') format('woff2');
+  font-display: swap;
+}
+
 /*
  * Motion rule: looping animations only move finished layers (transform, opacity, clip-path).
  * One that repaints, such as background-position, redraws the page every frame.
  * tests/motion.test.js enforces this.
+ *
+ * Sliding layers must be under 1024px wide. iPhones cut wider ones into tiles, and leave some blank while
+ * they slide. So each marquee phrase is a layer, and the rainbows are drawn narrow and stretched.
  */
 
 :root {
@@ -29,6 +39,7 @@
 
   --font-display: 'Bungee', 'Arial Black', Impact, sans-serif;
   --font-term: 'VT323', ui-monospace, Menlo, monospace;
+  --font-bone: 'EB Garamond', 'Hoefler Text', Garamond, serif;
 
   --page-w: min(90vw, 440px);
   --safe-top: env(safe-area-inset-top, 0px);
@@ -98,8 +109,9 @@ body {
     transparent 84%,
     var(--pink)
   );
-  opacity: 0.2;
+  opacity: calc(0.2 + 0.6 * var(--heat, 0)); /* meltdown.js turns up --heat, 0 to 1, with every tap */
   filter: blur(70px);
+  transition: opacity 0.3s;
   animation: turn 8s linear infinite;
 }
 
@@ -200,12 +212,16 @@ body {
   display: flex;
   width: max-content;
   white-space: pre;
-  animation: marquee 14s linear infinite;
+  animation: marquee 4.7s linear infinite;
+}
+
+.marquee__phrase {
+  will-change: transform; /* its own layer, see "Sliding layers" above */
 }
 
 .marquee--bottom .marquee__track {
   animation-direction: reverse;
-  animation-duration: 11s;
+  animation-duration: 3.7s;
 }
 
 /* ---------- sliding backgrounds ---------- */
@@ -233,6 +249,13 @@ body {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
+}
+
+/* drawn at a quarter of its width, which a sideways gradient does not show */
+.save .slide::before,
+.vip .slide::before {
+  scale: 4 1;
+  transform-origin: left;
 }
 
 /* ---------- footer ---------- */

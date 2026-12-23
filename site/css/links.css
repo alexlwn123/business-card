@@ -96,8 +96,8 @@
 }
 
 .vip .slide::before {
-  width: 500%;
-  background-image: linear-gradient(110deg, #b8860b, var(--yellow) 30%, #fff6b0 45%, var(--yellow) 60%, #b8860b);
+  width: 125%;
+  background-image: linear-gradient(95.2deg, #b8860b, var(--yellow) 30%, #fff6b0 45%, var(--yellow) 60%, #b8860b);
   background-size: 50% 100%;
   animation: rainbow-slide 1.333s linear infinite;
 }
@@ -221,7 +221,7 @@
 }
 
 .save .slide::before {
-  width: 600%;
+  width: 150%;
   background-image: linear-gradient(90deg, var(--pink), var(--orange), var(--yellow), var(--acid), var(--cyan), var(--pink));
   background-size: 50% 100%;
   animation: rainbow-slide 1.1s linear infinite;

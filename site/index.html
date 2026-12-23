@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="css/card.css" />
     <link rel="stylesheet" href="css/links.css" />
     <link rel="stylesheet" href="css/fx.css" />
+    <link rel="stylesheet" href="css/taste.css" />
     <link rel="preload" href="fonts/bungee-v17-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/vt323-v18-latin.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Everything main.js and analytics-init.js import, so it all downloads at once (tests/loading.test.js checks the list). -->
@@ -29,6 +30,10 @@
     <link rel="modulepreload" href="js/boot.js" />
     <link rel="modulepreload" href="js/typer.js" />
     <link rel="modulepreload" href="js/ui.js" />
+    <link rel="modulepreload" href="js/meltdown.js" />
+    <link rel="modulepreload" href="js/heat.js" />
+    <link rel="modulepreload" href="js/taste.js" />
+    <link rel="modulepreload" href="js/scan-time.js" />
     <link rel="modulepreload" href="js/analytics.js" />
     <script type="module" src="js/main.js"></script>
     <!-- Vercel Web Analytics and Speed Insights. analytics-init.js must stay above both: it keeps #vip=… out of reports. -->
@@ -38,19 +43,19 @@
   </head>
   <body>
     <canvas class="layer layer--stars" id="stars" aria-hidden="true"></canvas>
-    <div class="layer layer--rave" aria-hidden="true"></div>
+    <div class="layer layer--rave" id="rave" aria-hidden="true"></div>
     <div class="layer layer--grid" aria-hidden="true"><div class="grid"></div></div>
 
     <div class="page" id="page">
       <div class="marquee marquee--top" aria-hidden="true">
-        <div class="marquee__track" data-marquee>★ ALEX LEWIN ★ HACKITY HACKING ★ ATLANTA, GA ★</div>
+        <div class="marquee__track" id="marquee-top">★ ALEX LEWIN ★ HACKITY HACKING ★ ATLANTA, GA ★</div>
       </div>
 
       <main class="stage">
-        <section class="card-wrap" aria-label="Business card">
+        <section class="card-wrap" id="card-wrap" aria-label="Business card">
           <span class="burst burst--new" aria-hidden="true">NEW!!!</span>
           <span class="burst burst--legit" aria-hidden="true">NOT A<br />SCAM™</span>
-          <div class="card-float">
+          <div class="card-float" id="card-tap">
             <div class="card-spin" id="card-spin">
               <div class="card" id="card">
                 <div class="card__glow" aria-hidden="true"></div>
@@ -76,7 +81,8 @@
               </div>
             </div>
           </div>
-          <p class="hint" aria-hidden="true">👆 TAP THE CARD. DO IT. 👆</p>
+          <p class="hint" id="hint" aria-hidden="true">👆 TAP THE CARD. DO IT. 👆</p>
+          <div class="meter" aria-hidden="true"></div>
         </section>
 
         <p class="vip" id="vip" hidden>
@@ -105,7 +111,7 @@
       </main>
 
       <div class="marquee marquee--bottom" aria-hidden="true">
-        <div class="marquee__track" data-marquee>★ ALEX LEWIN ★ HACKITY HACKING ★ ATLANTA, GA ★</div>
+        <div class="marquee__track" id="marquee-bottom">★ ALEX LEWIN ★ HACKITY HACKING ★ ATLANTA, GA ★</div>
       </div>
     </div>
 
@@ -126,5 +132,24 @@
 
     <div class="layer layer--scanlines" aria-hidden="true"></div>
     <div class="layer layer--grain" aria-hidden="true"></div>
+
+    <!-- After the meltdown. Same copy as the Wallet pass (tests/taste.test.js checks it). -->
+    <div class="taste" id="taste" role="dialog" aria-modal="true" aria-label="A more tasteful business card" tabindex="-1" hidden>
+      <div class="taste__card">
+        <div class="taste__face">
+          <svg class="taste__mark" viewBox="0 0 164.7 200" aria-hidden="true"><path d="M148.2 106.5Q147.2 107.5 146 107.5Q144.3 107.5 142.9 105.4Q141.5 103.3 140.4 102.1Q130.8 92.5 123.9 98.2Q122.5 99.1 123.4 100.7Q128.2 108.2 131.4 114.9Q138.3 129.9 136.3 145.1Q134.3 160.3 125.9 172.4Q117.6 184.6 104.2 192.3Q90.9 200 75.1 200Q54.9 200 40.3 190.5Q25.6 180.9 24.4 163.1L26.4 153.7Q27.5 149 28.9 144.4Q33.1 132.6 27.9 128.5Q25.1 126.2 21.4 126.2Q18 126.1 18 123.4Q18 120.8 21.4 120.6Q24.3 120.6 27.6 121.3Q30.9 122 33.7 122.5Q46 125.1 52.7 132.4Q59.5 139.6 54.8 156.1Q50.3 171.3 53.6 181.8Q56.8 192.3 74.7 193.4Q90.3 194.1 99 184.6Q107.7 175.1 110 159.6Q111.6 148.9 105.3 135.6Q99 122.4 88.5 109Q64.6 78.8 69.7 66Q74.7 53.3 91.8 38.1V38Q92.4 37.4 93.7 37.4Q96.5 37.4 96.5 40.1Q96.5 41.3 95.5 42.3Q85.8 52.6 94.5 63Q100.6 70.6 106.6 77.9Q112.6 85.3 117.8 92.5Q119.3 94.3 120.9 92.6Q125.7 86.6 130.6 80.6Q135.5 74.6 140.5 68.4Q142.6 65.9 145 67.8Q149.1 71.2 153.1 74.7Q157 78.2 161.1 81.6Q162.2 82.4 163.4 83.6Q164.7 84.7 164.7 86Q164.7 87 163.1 88.7Q161.6 90.3 160.3 91.7ZM70.5 105.2Q47.7 115.4 26.1 106.3Q4.2 97.2 0.6 70.9Q-3.1 44.6 16.2 22.3Q35.6 0 70.1 0Q86.3 0 102.8 5.4Q119.3 10.7 136.1 19.7Q147.2 25.5 157.8 21.8Q160.1 20.9 161.2 20.6Q163.8 20.1 164.4 22Q165 23.8 162.3 26Q154 31.9 145.7 37.7Q137.3 43.5 129.3 49.6Q126.5 51.9 123.1 49.7Q112.8 42.2 94.6 34Q76.5 25.7 58 25.7Q36.3 25.7 22.5 38.1Q8.7 50.4 9.3 69.6Q10 88.7 26.1 99.4Q42.2 110 67.4 100.2Q69.4 99.4 70.8 99.8Q72.2 100.2 72.7 101.1Q73.2 102.1 72.7 103.3Q72.2 104.5 70.5 105.2Z" /></svg>
+          <span class="taste__corner">alex@finite.computer</span>
+          <span class="taste__firm">Finite Computer</span>
+          <span class="taste__person"><b class="taste__name">Alex Lewin</b><span class="taste__title">Minister of Development</span></span>
+          <span class="taste__foot"><span>Atlanta, Georgia</span><span>alex.lwn.lol</span></span>
+        </div>
+      </div>
+      <div class="taste__quote">
+        <p class="taste__line">Look at that subtle off-white coloring.</p>
+        <p class="taste__line">The tasteful thickness of it.</p>
+        <p class="taste__line">Oh my God, it even has a watermark.</p>
+      </div>
+      <p class="taste__ruin">tap anywhere to ruin it</p>
+    </div>
   </body>
 </html>

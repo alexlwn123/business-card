@@ -7,8 +7,10 @@ American Psycho-style Apple Wallet pass whose QR code opens it.
   Vercel Web Analytics and Speed Insights load from `/_vercel/insights/` and `/_vercel/speed-insights/`, which only
   exist on the deployed site (they 404 locally, which is harmless). `site/js/analytics.js` keeps the VIP key out of
   what they report.
-  The fonts in `site/fonts/` are the Latin subsets of Bungee and VT323 from Google Fonts (SIL Open Font License), served
-  from this site so the page never waits on another host.
+  The fonts in `site/fonts/` are the Latin subsets of Bungee, VT323 and EB Garamond from Google Fonts (SIL Open Font
+  License), served from this site so the page never waits on another host.
+  Seven taps on the card set off the meltdown (`site/js/meltdown.js`), which ends on the Wallet pass's bone card. Its copy
+  is in `site/index.html`, and a test keeps it the same as the pass.
 - `wallet/`: the pass design and `pass.json`. The copy is in `wallet/config.js`.
 - `scripts/`: build, render, sign and deploy.
 - `tests/`: unit, integration and Playwright end-to-end tests.

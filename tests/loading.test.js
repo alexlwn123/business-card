@@ -42,11 +42,15 @@ test('every module is preloaded, so scripts do not arrive one import level at a 
   assert.deepEqual([...hrefs('modulepreload')].sort(), [...needed].sort());
 });
 
-test('every font is self-hosted and preloaded', () => {
-  assert.equal(fontUrls.length, 2);
+// Only the meltdown needs this one, so meltdown.js fetches it after the first tap on the card.
+const LAZY_FONT = /eb-garamond/;
+
+test('every font is self-hosted, and preloaded if the first screen needs it', () => {
+  assert.equal(fontUrls.length, 3);
   fontUrls.forEach((url) => assert.ok(existsSync(site(url)), `${url} is missing`));
+  const firstScreen = fontUrls.filter((url) => !LAZY_FONT.test(url));
   const preloads = linksWithRel('preload').filter((tag) => attribute(tag, 'as') === 'font');
-  assert.deepEqual(preloads.map((tag) => attribute(tag, 'href')).sort(), [...fontUrls].sort());
+  assert.deepEqual(preloads.map((tag) => attribute(tag, 'href')).sort(), [...firstScreen].sort());
   preloads.forEach((tag) => assert.match(tag, /\bcrossorigin\b/, 'without crossorigin the font downloads twice'));
 });
 

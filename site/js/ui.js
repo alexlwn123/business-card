@@ -3,6 +3,7 @@
  */
 
 const PERSPECTIVE = 'perspective(900px)';
+const MARQUEE_COPIES = 4; // it slides along by one (see @keyframes marquee) and the other three cover the screen
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -36,14 +37,11 @@ export function renderLinks(nav, links, onPress) {
   nav.replaceChildren(...nodes);
 }
 
-export function fillMarquees(tracks, text, copies = 3) {
-  const chunk = text.repeat(copies);
-  tracks.forEach((track) => {
-    track.replaceChildren(
-      el('span', 'marquee__chunk', chunk),
-      decorative(el('span', 'marquee__chunk', chunk)),
-    );
-  });
+/** Every phrase is its own layer, because iPhones leave one long sliding layer blank (see base.css). */
+export function fillMarquee(track, text) {
+  const phrases = text.split(/(?=★)/);
+  const copies = Array.from({ length: MARQUEE_COPIES }, () => phrases).flat();
+  track.replaceChildren(...copies.map((phrase) => el('span', 'marquee__phrase', phrase)));
 }
 
 export function rollCounter(node, target, durationMs = 1800) {

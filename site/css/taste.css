@@ -1,0 +1,184 @@
+/*
+ * After the meltdown: everything goes dark, then one bone-coloured card. Each line of the quote happens
+ * to the card as it appears: it turns from white to bone, gains an edge, and shows its watermark.
+ */
+
+/* the power cut: nothing else can be seen, tapped or focused */
+.is-dark > :not(.taste) {
+  visibility: hidden;
+}
+
+.taste {
+  --bone: rgb(236 231 218);
+  --ink: rgb(40 37 33);
+  --label: rgb(140 131 114);
+  --beat-coloring: 1.7s;
+  --beat-thickness: 3.7s;
+  --beat-watermark: 5.7s;
+  --beat-ruin: 8s;
+  --gap: min(2.4rem, 4svh);
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--gap);
+  padding: calc(var(--safe-top) + 1rem) 1rem calc(var(--safe-bottom) + 1rem);
+  background: radial-gradient(90% 50% at 50% 42%, #1d1b18, #000);
+  font-family: var(--font-bone);
+  cursor: pointer;
+  outline: none;
+  touch-action: pinch-zoom; /* no scrolling the page behind it */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.taste[hidden] {
+  display: none;
+}
+
+/* ---------- the card ---------- */
+
+.taste__card {
+  position: relative;
+  /* the last one leaves room for the words when the phone is on its side */
+  width: min(86vw, 440px, (100svh - var(--safe-bottom) - 9.5rem - 2 * var(--gap)) * 1.75);
+  aspect-ratio: 1.75;
+  container-type: inline-size;
+  animation:
+    taste-show 1.4s ease-out both,
+    taste-lift 1.6s var(--beat-thickness) ease-in-out both;
+}
+
+/* the edge: hidden behind the face until its line */
+.taste__card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #a79e88, #c9c1ad 30%, #b3aa94);
+  animation: taste-edge 1.6s var(--beat-thickness) ease-in-out both;
+}
+
+.taste__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 5cqw 6cqw;
+  border-radius: 1px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 2.9cqw;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.taste__face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bone);
+  animation: taste-show 1.4s var(--beat-coloring) ease-in-out both;
+}
+
+.taste__face > * {
+  position: relative;
+}
+
+.taste__face > .taste__mark {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  height: 84%;
+  fill: var(--ink);
+  opacity: 0.07;
+  transform: translateX(-50%);
+  animation: taste-show 2s var(--beat-watermark) ease-in-out backwards;
+}
+
+.taste__firm,
+.taste__person {
+  text-align: center;
+}
+
+.taste__firm {
+  padding-left: 0.24em;
+  font-size: 5.6cqw;
+  letter-spacing: 0.24em;
+}
+
+.taste__name {
+  display: block;
+  padding-left: 0.2em;
+  font-size: 4.6cqw;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+}
+
+.taste__title {
+  display: block;
+  margin-top: 1.6cqw;
+  padding-left: 0.2em;
+  letter-spacing: 0.2em;
+}
+
+.taste__foot {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---------- the monologue ---------- */
+
+.taste__quote {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--bone);
+  font-size: 1.15rem;
+  text-align: center;
+}
+
+.taste__line,
+.taste__ruin {
+  margin: 0;
+  animation: taste-show 1.2s var(--beat-coloring) ease-out both;
+}
+
+.taste__line:nth-child(2) {
+  animation-delay: var(--beat-thickness);
+}
+
+.taste__line:nth-child(3) {
+  animation-delay: var(--beat-watermark);
+}
+
+.taste__ruin {
+  color: var(--label);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  animation-delay: var(--beat-ruin);
+}
+
+/* ---------- keyframes ---------- */
+
+@keyframes taste-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes taste-lift {
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes taste-edge {
+  to {
+    transform: translateY(5px);
+  }
+}
